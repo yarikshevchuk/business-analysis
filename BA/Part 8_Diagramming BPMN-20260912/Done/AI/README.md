@@ -10,51 +10,52 @@
 | Файл | Що це |
 |---|---|
 | `1. BPMN Diagram_VNS.drawio` | редагований файл для draw.io (`app.diagrams.net` з переліку інструментів) |
-| `1. BPMN Diagram_VNS.png` | рендер цього самого `.drawio` у diagrams.net (масштаб 1.5, 4743×1668), тому PNG і файл збігаються |
+| `1. BPMN Diagram_VNS.png` | рендер цього самого `.drawio` у diagrams.net (масштаб 1.5, 5208×1143), тому PNG і файл збігаються |
 
 Звіт: `Report/ШІ-23_БА_Part8.docx` (титульна сторінка + діаграма).
 
-## Учасники
+## Учасник і система
 
-| Пул / доріжка | Звідки |
+| На діаграмі | Що це |
 |---|---|
-| пул **VNS**, доріжка **Student** | актор Student, UC-1 |
-| пул **VNS**, доріжка **VNS platform (AI assistant)** | система; без поділу на сервіси, як у діаграмі діяльності Частини 6 (AI) |
-| пул **LLM API** | актор External LLM API; чорна скринька: видно лише запит і відповідь |
+| пул **Student** | єдиний актор (за правкою викладача) |
+| завдання з **іконкою людини** (user task) | дії студента: `Choose “Ask a question”…`, `Type the question…`, `Read the answer…` |
+| завдання з **шестернею** (service task) | кроки, які автоматично виконує система **VNS**; вони записані в той самий бізнес-потік |
+| текстова анотація в лівому верхньому куті | пояснює ці позначки просто на діаграмі |
 
-Студент і платформа — один процес в одному пулі, бо студент працює всередині нашої системи, а не як окрема організація. Між доріжками йде звичайний sequence flow. Окремий пул має лише зовнішній сервіс `LLM API`, і з ним діаграма обмінюється message flow.
+Окремих пулів чи доріжок для VNS і LLM API немає. VNS — це система, у якій іде процес, а не учасник. LLM API — зовнішній сервіс, до якого VNS звертається в завданні `Request the answer from the external LLM API`. Тому на діаграмі немає й message flow: усі кроки з'єднані sequence flow.
 
 ## Як читати діаграму
 
 | Що на діаграмі | UC-1 (Частина 5, AI) | Пояснення |
 |---|---|---|
-| Student: `Lecture page is open` → `Choose “Ask a question” in the AI panel` → `Type the question and press “Ask”` | кроки 1–2 | далі потік переходить у доріжку платформи |
-| `Look up today’s AI requests of the student` + сховище `Daily usage` | перед кроком 3 | читає ліміт |
-| XOR `Requests left?`: **no** → `Show “Daily AI limit reached”` → кінець `No answer (EXT-3)` | **EXT-3** | запит до LLM не надсилається |
+| `Lecture page is open` → 👤 `Choose “Ask a question” in the AI panel` → 👤 `Type the question and press “Ask”` | кроки 1–2 | дії студента |
+| ⚙ `Look up today’s AI requests of the student` + сховище `Daily usage` | перед кроком 3 | читає ліміт |
+| XOR `Requests left?`: **no** → ⚙ `Show “Daily AI limit reached”` → кінець `No answer (EXT-3)` | **EXT-3** | запит до LLM не надсилається |
 | parallel `+` (fork) | кроки 3 і 4 | дві незалежні перевірки одночасно |
-| верхня гілка `Find the slides…` + сховище `Course slides (pgvector)` | крок 4 | пошук слайдів; стрілка асоціації даних іде від сховища до завдання, бо слайди лише читаються |
-| XOR `Slides found?`: **no** → `Show “Not found in the course materials”` → **terminate end** `No answer (EXT-1)` | **EXT-1** | без слайдів відповіді немає, тому зупиняється **весь** процес, також паралельна гілка |
-| нижня гілка `Check whether the question asks for a graded lab` + сховище `AI settings and graded labs` | крок 3 | правило: AI не пише готових розв'язків оцінюваних лаб |
-| XOR `Graded lab?`: **yes** → `Allow only hints in the answer` → XOR merge | **EXT-2** | процес **продовжується**, лише з підказками |
+| верхня гілка ⚙ `Find the slides…` + сховище `Course slides (pgvector)` | крок 4 | пошук слайдів; стрілка асоціації даних іде від сховища до завдання, бо слайди лише читаються |
+| XOR `Slides found?`: **no** → ⚙ `Show “Not found in the course materials”` → **terminate end** `No answer (EXT-1)` | **EXT-1** | без слайдів відповіді немає, тому зупиняється **весь** процес, також паралельна гілка |
+| нижня гілка ⚙ `Check whether the question asks for a graded lab` + сховище `AI settings and graded labs` | крок 3 | правило: AI не пише готових розв'язків оцінюваних лаб |
+| XOR `Graded lab?`: **yes** → ⚙ `Allow only hints in the answer` → XOR merge | **EXT-2** | процес **продовжується**, лише з підказками |
 | parallel `+` (join) | — | чекає обидві гілки |
-| XOR merge → `Request the answer from the LLM API` | крок 5 | message flow до пулу `LLM API` і назад; XOR merge стоїть, бо сюди повертається повтор |
+| XOR merge → ⚙ `Request the answer from the external LLM API` | крок 5 | XOR merge стоїть, бо сюди повертається повтор |
 | граничні події на завданні: помилка `LLM API unavailable` і таймер `30 s without an answer` | крок 5 | обидві перериваючі (суцільна подвійна межа): зупиняють завдання і ведуть у потік винятку |
 | XOR merge → XOR `Attempts left?`: **yes** → знову `Request the answer…` (**retry**) | припущення | повтор, коли до LLM API не вдалося достукатися |
-| `Attempts left?` **no** → `Show “The assistant did not answer, try again later”` → кінець `No answer, request not counted` | припущення | спроби вичерпано; запит у ліміт не рахується |
-| `Create the answer with links to the slides` | кроки 5–6 (UC-2) | |
-| `Count the request in the daily usage` + запис у `Daily usage` | — | рахується лише створена відповідь |
-| XOR `Requests left today?` → `Add “N requests left today”` / `Add “Daily limit reached, new questions tomorrow”` → XOR merge | — | те саме рішення, що й у діаграмі діяльності Частини 6 (AI) |
-| `Show the answer with slide links, marked “AI-generated”` → Student: `Read the answer and open the linked slides` → кінець `Answer read` | кроки 6–7 | потік повертається в доріжку студента |
+| `Attempts left?` **no** → ⚙ `Show “The assistant did not answer, try again later”` → кінець `No answer, request not counted` | припущення | спроби вичерпано; запит у ліміт не рахується |
+| ⚙ `Create the answer with links to the slides` | кроки 5–6 (UC-2) | |
+| ⚙ `Count the request in the daily usage` + запис у `Daily usage` | — | рахується лише створена відповідь |
+| XOR `Requests left today?` → ⚙ `Add “N requests left today”` / ⚙ `Add “Daily limit reached, new questions tomorrow”` → XOR merge | — | те саме рішення, що й у діаграмі діяльності Частини 6 (AI) |
+| ⚙ `Show the answer with slide links, marked “AI-generated”` → 👤 `Read the answer and open the linked slides` → кінець `Answer read` | кроки 6–7 | |
 
-## Правки після зауважень
+👤 — user task, ⚙ — service task.
 
-Зауваження до версії Manual підходять і до AI-версії, тому їх застосовано й тут:
+## Правки
 
 | Зауваження | Як було | Як стало |
 |---|---|---|
-| об'єднати студента з нашим сервісом в один пул | пули `Student` і `VNS platform`, між ними message flow | пул `VNS` з доріжками `Student` і `VNS platform`; між ними sequence flow |
-| прибрати event-based gateway | у студента: чекання 4 повідомлень; у платформи: відповідь LLM або таймер | event-based шлюзів немає; результат одразу йде в наступну дію, а таймаут — це гранична подія на завданні |
-| додати retry, коли до зовнішнього сервісу не достукатися | таймаут → повідомлення «try again» → студент сам питає знову (`Ask again?`) | граничні події `LLM API unavailable` / `30 s without an answer` → `Attempts left?` → автоматичний повтор; цикл `Ask again?` у студента прибрано |
+| (до версії Manual, застосовано й тут) прибрати event-based gateway | студент чекав одне з 4 повідомлень; платформа — відповідь LLM або таймер | event-based шлюзів немає; таймаут — гранична подія на завданні |
+| (до версії Manual, застосовано й тут) додати retry, коли до зовнішнього сервісу не достукатися | таймаут → «try again» → студент сам питає знову | `LLM API unavailable` / `30 s without an answer` → `Attempts left?` → автоматичний повтор |
+| **викладач:** залишити лише студента як актора, а VNS — це система, яку треба прописати в бізнес-флоу | пул `VNS` з доріжками `Student` і `VNS platform`, окремий пул `LLM API` з message flow | один пул `Student`; кроки VNS — service tasks у тому самому потоці; LLM API — лише назва в завданні, без пулу |
 
 ## Чим відрізняється від версії Manual
 
@@ -75,7 +76,7 @@
 | «Ask a question» серед AI-інструментів, рішення `Requests left today?` | `Part 6 / AI / 4. Activity Diagram_VNS` |
 | 30 с до таймауту | `Part 6 / AI / README.md`, припущення 1 |
 | сховища | класи `DailyUsage`, `Slide`, `AiSettings`, `Lab` (Частина 5, AI) і таблиці `daily_usage`, `slide`, `ai_settings`, `lab` (компонентна діаграма Частини 6, AI); pgvector з `Ідея_проекту.md`, 7.1 |
-| учасники | актори UC-діаграми Частини 5 (AI) |
+| актор | Student з UC-діаграми Частини 5 (AI) |
 | нотація | зразки й постер BPMN 2.0 з шаблону; фігури BPMN з draw.io |
 
 ## Перевірка за методичними матеріалами
@@ -84,9 +85,9 @@
 
 | Правило | Де в специфікації | Як виконано |
 |---|---|---|
-| доріжки (lanes) ділять один пул, тобто один процес; sequence flow між доріжками дозволений | с. 39 | `Student` і `VNS platform` — доріжки пулу `VNS` |
-| message flow з'єднує лише різні пули; sequence flow не перетинає межу пулу | с. 40–41, 245 | 2 message flow, обидва між `VNS` і `LLM API` |
-| чорна скринька (`LLM API`) не має sequence flow; message flow приєднуються до її межі | с. 111 | так |
+| пул — це учасник; процес одного учасника малюють в одному пулі, без message flow | с. 40–41, 111 | один пул `Student`; усі зв'язки — sequence flow |
+| user task виконує людина в системі, service task — сам сервіс (система) | с. 156, 160 | 3 user tasks студента, 14 service tasks VNS |
+| текстова анотація пояснює діаграму і не впливає на потік | с. 69 | анотація про позначки завдань |
 | перериваюча гранична подія (суцільна межа) зупиняє завдання і веде в потік винятку | с. 253–254 | `LLM API unavailable` (error) і `30 s without an answer` (timer) |
 | кілька вхідних потоків в одне завдання — «uncontrolled flow»; щоб злити потоки, спершу ставлять шлюз | с. 151 | потоки зливаються лише в шлюзах; кожен шлюз або розгалужує, або зливає |
 | стрілка асоціації даних показує, куди йдуть дані: читання — від сховища, запис — до сховища | с. 220 | 3 читання, 1 запис (`Count the request…` → `Daily usage`) |
@@ -99,5 +100,5 @@
 1. **30 с** на відповідь LLM, **3 спроби** загалом і текст «The assistant did not answer, try again later»: у вимогах їх нема.
 2. **Тексти повідомлень про ліміт** («N requests left today», «Daily limit reached, new questions tomorrow») узгоджено з діаграмою діяльності Частини 6 (AI), але в Частині 5 їх нема.
 3. Процес починається зі сторінки лекції: вхід (UC-7) і ввімкнення AI викладачем (UC-8) — передумови UC-1, їх не показано.
-4. У діаграмі діяльності Частини 6 (AI) після таймауту студент сам вирішує, чи питати знову. Тут, за зауваженням, повтор автоматичний; цикл студента прибрано.
+4. У діаграмі діяльності Частини 6 (AI) після таймауту студент сам вирішує, чи питати знову. Тут повтор автоматичний; цикл студента прибрано.
 5. `.drawio` згенеровано скриптом і відрендерено в diagrams.net (viewer), у редакторі draw.io вручну не відкривався.
