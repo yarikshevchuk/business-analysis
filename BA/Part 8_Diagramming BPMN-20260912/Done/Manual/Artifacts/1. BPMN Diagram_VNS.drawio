@@ -90,9 +90,6 @@
         <mxCell id="gA" parent="lP" style="shape=mxgraph.bpmn.gateway2;html=1;labelBackgroundColor=none;perimeter=rhombusPerimeter;background=gateway;outline=none;fontSize=11;whiteSpace=wrap;verticalLabelPosition=bottom;verticalAlign=top;align=center;gwType=exclusive;" value="" vertex="1">
           <mxGeometry height="50" width="50" x="1492" y="484" as="geometry" />
         </mxCell>
-        <mxCell id="tA" parent="lP" style="text;html=1;align=right;verticalAlign=middle;fontSize=11;whiteSpace=wrap;" value="Attempts&lt;br&gt;left?" vertex="1">
-          <mxGeometry height="34" width="68" x="1448" y="545" as="geometry" />
-        </mxCell>
         <mxCell id="pT" parent="lP" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;" value="Show “The AI assistant is not available now. Try again later.”" vertex="1">
           <mxGeometry height="90" width="230" x="1415" y="579" as="geometry" />
         </mxCell>
